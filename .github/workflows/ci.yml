@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt mypy pytest ruff
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: pytest -q
+
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make a change that loses events
+        run: |
+          git config user.name test && git config user.email test@example.com
+          mkdir rules && cp examples/before/*.yml rules/ && git add rules && git commit -qm before
+          echo "BASE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          cp examples/after/*.yml rules/ && git add rules && git commit -qm after
+      - uses: ./
+        id: allowed
+        with:
+          base: ${{ env.BASE }}
+          fail-on: none
+      - name: Read the report
+        env:
+          REPORT: ${{ steps.allowed.outputs.report }}
+        run: |
+          grep -q "What the rules no longer catch | \*\*look at this" "$REPORT"
+          grep -q "New exclusions that an attacker can use | \*\*look at this" "$REPORT"
+          grep -q "Rules that repeat other rules | \*\*look at this" "$REPORT"
+      - uses: ./
+        id: refused
+        continue-on-error: true
+        with:
+          base: ${{ env.BASE }}
+      - name: The lost events must stop the job
+        if: steps.refused.outcome != 'failure'
+        run: exit 1

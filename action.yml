@@ -1,0 +1,53 @@
+name: Sigma review
+description: Shows what a pull request with Sigma rules stops catching, where the rules can be avoided, and which ones repeat others
+author: azimkhanrazdva
+branding:
+  icon: eye
+  color: blue
+
+inputs:
+  rules:
+    description: Folder with the Sigma rules
+    default: rules
+  base:
+    description: Commit or branch to compare with. In a pull request its base, otherwise the commit before the push
+    default: ${{ github.event.pull_request.base.sha || github.event.before }}
+  fail-on:
+    description: "What makes the job fail, with commas between: lost, holes, repeats, or none"
+    default: lost
+
+outputs:
+  report:
+    description: File with the report in Markdown
+    value: ${{ steps.review.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      id: python
+      with:
+        python-version: "3.13"
+        update-environment: false
+    - name: Install the three tools
+      shell: bash
+      env:
+        PYTHON: ${{ steps.python.outputs.python-path }}
+      run: |
+        "$PYTHON" -m venv "$RUNNER_TEMP/sigma-review"
+        "$RUNNER_TEMP/sigma-review/bin/python" -m pip install --quiet -r "$GITHUB_ACTION_PATH/requirements.txt"
+    - name: Review the rules
+      id: review
+      shell: bash
+      env:
+        RULES: ${{ inputs.rules }}
+        BASE: ${{ inputs.base }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        report="$RUNNER_TEMP/sigma-review.md"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        code=0
+        "$RUNNER_TEMP/sigma-review/bin/python" "$GITHUB_ACTION_PATH/review.py" \
+          --rules "$RULES" --base "$BASE" --fail-on "$FAIL_ON" --output "$report" || code=$?
+        if [ -f "$report" ]; then head -c 1000000 "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+        exit "$code"
