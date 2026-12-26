@@ -9,6 +9,7 @@ exit codes: 0 fine; 1 a check from --fail-on found something; 2 something could 
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -143,6 +144,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.output.write_text(report, encoding="utf-8", newline="\n")
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     print(report)
+    if outputs := os.environ.get("GITHUB_OUTPUT"):
+        with open(outputs, "a", encoding="utf-8") as file:
+            file.write(f"found={str(any(part.code for part in parts)).lower()}\n")
     if any(part.code == 2 for part in parts):
         return 2
     return int(any(part.code == 1 and part.check in args.fail_on for part in parts))

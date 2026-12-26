@@ -15,11 +15,20 @@ inputs:
   fail-on:
     description: "What makes the job fail, with commas between: lost, holes, repeats, or none"
     default: lost
+  comment:
+    description: "true: also write the report into the pull request, as one comment that the next push updates. Needs the permission pull-requests: write"
+    default: "false"
+  token:
+    description: Token for the comment
+    default: ${{ github.token }}
 
 outputs:
   report:
     description: File with the report in Markdown
     value: ${{ steps.review.outputs.report }}
+  found:
+    description: "true if any of the checks found something, whatever fail-on says"
+    value: ${{ steps.review.outputs.found }}
 
 runs:
   using: composite
@@ -51,3 +60,15 @@ runs:
           --rules "$RULES" --base "$BASE" --fail-on "$FAIL_ON" --output "$report" || code=$?
         if [ -f "$report" ]; then head -c 1000000 "$report" >> "$GITHUB_STEP_SUMMARY"; fi
         exit "$code"
+    - name: Write the comment
+      if: ${{ !cancelled() && inputs.comment == 'true' && github.event.pull_request.number && steps.review.outputs.found }}
+      shell: bash
+      env:
+        PYTHON: ${{ steps.python.outputs.python-path }}
+        GITHUB_TOKEN: ${{ inputs.token }}
+        REPORT: ${{ steps.review.outputs.report }}
+        FOUND: ${{ steps.review.outputs.found }}
+        NUMBER: ${{ github.event.pull_request.number }}
+        LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        "$PYTHON" "$GITHUB_ACTION_PATH/comment.py" --report "$REPORT" --found "$FOUND" --number "$NUMBER" --link "$LINK"

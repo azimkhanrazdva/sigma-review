@@ -4,7 +4,7 @@ pythonpath = ["."]
 
 [tool.mypy]
 strict = true
-files = ["review.py", "tests"]
+files = ["comment.py", "review.py", "tests"]
 
 [tool.ruff]
 line-length = 120

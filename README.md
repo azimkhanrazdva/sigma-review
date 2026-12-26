@@ -9,7 +9,7 @@ changed. This shows what the change does:
 - **New exclusions that an attacker can use**, for example by renaming a file ([sigma-holes](https://github.com/azimkhanrazdva/sigma-holes))
 - **Rules that repeat other rules**, so that one event raises two alerts ([sigma-overlap](https://github.com/azimkhanrazdva/sigma-overlap))
 
-It needs no SIEM, no logs, no secrets and only the right to read the repository. [Кратко по-русски](#кратко-по-русски)
+It needs no SIEM, no logs, no secrets and only the right to read the repository, unless you want the report as a comment. [Кратко по-русски](#кратко-по-русски)
 
 ## Use it
 
@@ -31,21 +31,35 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0        # the old version of the rules is needed too
-      - uses: azimkhanrazdva/sigma-review@v0.1.0
+      - uses: azimkhanrazdva/sigma-review@v0.2.0
         with:
           rules: rules
           fail-on: lost
 ```
 
-The report appears in the summary of the job.
+The report appears in the summary of the job. To see it in the pull request too, add `comment: true` and allow it:
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write
+```
+
+It stays one comment: the next push updates it. If nothing was ever found, there is no comment. GitHub gives pull requests
+from forks no right to write, so there the report stays in the summary, and the job does not fail because of it.
 
 | Input | Meaning | Default |
 |---|---|---|
 | `rules` | folder with the rules | `rules` |
 | `base` | commit or branch to compare with | the base of the pull request, or the commit before the push |
 | `fail-on` | what makes the job fail: `lost`, `holes`, `repeats`, with commas between, or `none` | `lost` |
+| `comment` | `true` writes the report into the pull request | `false` |
+| `token` | token for the comment | the token of the job |
 
-The output `report` is the path of the report in Markdown, for example to post it as a comment.
+| Output | Meaning |
+|---|---|
+| `report` | path of the report in Markdown |
+| `found` | `true` if any check found something, whatever `fail-on` says |
 
 ## What a report looks like
 
@@ -93,8 +107,8 @@ python sigma-review/review.py --base main --rules rules      # in your repositor
 
 GitHub Action для репозиториев с Sigma-правилами. В каждом pull request показывает, какие события правило перестало ловить (с
 примером события), какие новые исключения может использовать атакующий и какие правила повторяют уже существующие. Не нужны ни
-SIEM, ни логи, ни секреты, достаточно права на чтение репозитория. Отчёт появляется в сводке задания, вход `fail-on` задаёт, что
-должно останавливать слияние.
+SIEM, ни логи, ни секреты, достаточно права на чтение репозитория. Отчёт появляется в сводке задания, а с `comment: true` ещё и
+одним обновляемым комментарием в pull request. Вход `fail-on` задаёт, что должно останавливать слияние.
 
 ## Development
 

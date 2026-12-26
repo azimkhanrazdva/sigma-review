@@ -140,3 +140,13 @@ def test_options(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert report.read_text(encoding="utf-8").startswith("## Sigma review")
     with pytest.raises(SystemExit):
         run("--fail-on", "everything", capsys=capsys)
+
+
+@pytest.mark.parametrize(
+    ("images", "found"), [(("cmd.exe",), "true"), (("cmd.exe", "powershell.exe", "sh.exe"), "false")]
+)
+def test_output_for_the_action(images: tuple[str, ...], found: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GITHUB_OUTPUT", "outputs")
+    commit({"rules/shells.yml": rule("Shells", *images)})
+    assert main(["--base", "main", "--fail-on", "none"]) == 0
+    assert Path("outputs").read_text(encoding="utf-8") == f"found={found}\n"

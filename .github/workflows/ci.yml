@@ -42,7 +42,9 @@ jobs:
       - name: Read the report
         env:
           REPORT: ${{ steps.allowed.outputs.report }}
+          FOUND: ${{ steps.allowed.outputs.found }}
         run: |
+          test "$FOUND" = true
           grep -q "What the rules no longer catch | \*\*look at this" "$REPORT"
           grep -q "New exclusions that an attacker can use | \*\*look at this" "$REPORT"
           grep -q "Rules that repeat other rules | \*\*look at this" "$REPORT"
