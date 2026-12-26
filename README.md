@@ -46,7 +46,8 @@ permissions:
 ```
 
 It stays one comment: the next push updates it. If nothing was ever found, there is no comment. GitHub gives pull requests
-from forks no right to write, so there the report stays in the summary, and the job does not fail because of it.
+from forks no right to write, so there the report stays in the summary, and the job does not fail because of it. This
+[pull request](https://github.com/azimkhanrazdva/sigma-review-demo/pull/1) shows such a comment.
 
 | Input | Meaning | Default |
 |---|---|---|
